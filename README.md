@@ -102,6 +102,9 @@ The rotator also saves its position after each move, so:
 - **Backlash:** these gearboxes have a lot of it, though the belt ratio reduces its
   effect at the camera by 5.5 times. Measure it by plate solving after
   approaching the same angle from each side, convert it to half-steps and round up.
+- **Full steps:** drives two coils at a time for more torque, at half the resolution
+  (about 0.03° at the default 5.5:1 ratio). Speeds, acceleration and backlash stay in
+  half-steps, so they need no change.
 - **Keep motor powered when idle:** this adds heat near the camera, so use it only if
   the load slips.
 

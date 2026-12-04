@@ -88,6 +88,8 @@ and choose <b>Set home here</b>. If the angle shown is right, choose <b>Position
 <div><h3>Motion</h3>
 <label>Maximum speed (half-steps/s)<input name="maxSpeed" type="number" min="50" max="1000" required></label>
 <label>Acceleration (half-steps/s²)<input name="accel" type="number" min="50" max="5000" required></label>
+<label class="check"><input name="fullSteps" type="checkbox">Full steps</label>
+<p class="dim">More torque, at half the resolution. Speeds and backlash stay in half-steps.</p>
 <label class="check"><input name="hold" type="checkbox">Keep motor powered when idle</label>
 <p class="dim">Adds heat near the camera. Use it only if the load slips.</p></div>
 <div><h3>Cable limits</h3>

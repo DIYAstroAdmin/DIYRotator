@@ -19,6 +19,7 @@ struct Settings {
   int32_t backlash = 0;            // half-steps
   bool invert = false;             // swap motor direction to suit the gearing
   bool hold = false;               // keep the coils energised when idle
+  bool fullSteps = false;          // drive in full steps (two coils) instead of half-steps
 
   // Cable protection, in unwrapped physical degrees from home
   bool limits = true;

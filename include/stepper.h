@@ -1,11 +1,14 @@
-// Interrupt driven half-step driver for a 28BYJ-48 on a ULN2003.
+// Interrupt driven half-step or full-step driver for a 28BYJ-48 on a ULN2003.
+// Positions are always counted in half-steps; full-step mode moves two at a
+// time between the two-coil phases, and ends moves on one of them.
 #pragma once
 #include <stdint.h>
 
 namespace stepper {
 
 bool begin(int32_t position, uint8_t phase);
-void setProfile(uint32_t maxStepsPerSec, uint32_t accel);  // only while idle
+// Speeds in half-steps/s. Only while idle.
+void setProfile(uint32_t maxStepsPerSec, uint32_t accel, bool fullSteps);
 
 // Travel to `via`, then to `target`. Only call while idle.
 void move(int32_t via, int32_t target);

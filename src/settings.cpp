@@ -48,6 +48,7 @@ const Field FIELDS[] = {
     intField("backlash", &Settings::backlash, 0, 5000),
     flagField("invert", &Settings::invert),
     flagField("hold", &Settings::hold),
+    flagField("fullSteps", &Settings::fullSteps),
     flagField("limits", &Settings::limits),
     realField("limitMin", &Settings::limitMin, -720, 720),
     realField("limitMax", &Settings::limitMax, -720, 720),

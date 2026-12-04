@@ -290,7 +290,7 @@ bool begin() {
 
   const Settings s = settings::get();
   if (!stepper::begin(state.steps, state.phase)) return false;
-  stepper::setProfile(s.maxSpeed, s.accel);
+  stepper::setProfile(s.maxSpeed, s.accel, s.fullSteps);
   if (interrupted) saveState(true);
   if (s.hold) stepper::energise();
   home_sensor::begin();
@@ -328,7 +328,7 @@ Status status() {
   st.position = angles::wrap360(skyFromPhysical(phys));
   st.target = angles::wrap360(skyFromPhysical(targetPhys));
   st.reverse = state.reverse;
-  st.stepSize = 1.0 / stepsPerDeg();
+  st.stepSize = (settings::get().fullSteps ? 2.0 : 1.0) / stepsPerDeg();
   st.positionKnown = state.known;
   st.storageOk = storageOk;
   st.homing = homing != Homing::Idle;
@@ -452,7 +452,7 @@ Result applySettings(const Settings &s) {
   keepingSkyPosition([&] { r = settings::save(s); });
   if (!r.ok()) return r;
 
-  stepper::setProfile(s.maxSpeed, s.accel);
+  stepper::setProfile(s.maxSpeed, s.accel, s.fullSteps);
   if (s.backlash != old.backlash) state.engaged = false;
   if (s.hold) {
     releaseScheduled = false;

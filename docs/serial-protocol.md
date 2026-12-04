@@ -101,6 +101,7 @@ The boot ROM prints text after a reset. To connect:
 | `accel` | 50 to 5000 half-steps/s² |
 | `backlash` | 0 to 5000 half-steps, and no more than 10° of rotator travel |
 | `invert`, `hold`, `limits` | `true` or `false` |
+| `fullSteps` | `true` or `false`: drive in full steps at half the resolution. Other step values stay in half-steps |
 | `limitMin`, `limitMax` | -720 to 720 degrees from home, at least 1° apart |
 | `homeOffset` | -360 to 360: physical angle of the sensor edge from home |
 | `homeAtStart` | `true` or `false`: home at power-up, or at start-up if the position is unknown |

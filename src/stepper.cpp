@@ -49,6 +49,15 @@ volatile bool active = false;
 // Only rewritten while idle.
 DRAM_ATTR uint32_t rampUs[MAX_RAMP];  // step interval after n acceleration steps
 volatile int rampLen = 1;
+volatile bool fullSteps = false;  // ramp entries are then per full step
+
+// In full-step mode the rotor must come to rest on a two-coil (odd) phase.
+// If `to` would end on a one-coil phase, move it a half-step further from
+// `from`, or in direction `dir` if they are equal.
+int32_t alignFull(int32_t from, uint32_t phase, int32_t to, int dir) {
+  if (((phase + (uint32_t)(to - from)) & 1) == 0) to += to > from ? 1 : to < from ? -1 : dir;
+  return to;
+}
 
 inline __attribute__((always_inline)) uint32_t checksum(int32_t position, uint32_t phase) {
   return RTC_MAGIC ^ (uint32_t)position ^ (phase << 24);
@@ -79,12 +88,16 @@ bool IRAM_ATTR onAlarm(gptimer_handle_t t, const gptimer_alarm_event_data_t *e, 
     }
   } else if (active) {
     const int dir = legTarget > pos ? 1 : -1;
-    pos = pos + dir;
-    phaseIdx = (phaseIdx + dir) & 7;
+    // Full steps go between the two-coil phases. From a one-coil phase (after
+    // half-stepping), or with one half-step left, take a half-step instead.
+    const int stride = fullSteps ? 2 : 1;
+    const int inc = fullSteps && (phaseIdx & 1) && dir * (legTarget - pos) >= 2 ? 2 : 1;
+    pos = pos + dir * inc;
+    phaseIdx = (phaseIdx + dir * inc) & 7;
     writeCoils(COILS[phaseIdx]);
     saveRtc();
 
-    const int32_t remaining = dir * (legTarget - pos);
+    const int32_t remaining = dir * (legTarget - pos) / stride;  // in ramp steps
     if (remaining <= rampLevel) {
       if (rampLevel > 0) rampLevel = rampLevel - 1;
     } else if (rampLevel < rampLen - 1) {
@@ -134,8 +147,16 @@ bool begin(int32_t position, uint8_t phase) {
          gptimer_enable(timer) == ESP_OK && gptimer_start(timer) == ESP_OK;
 }
 
-void setProfile(uint32_t vmax, uint32_t accel) {
-  const uint32_t v0 = min(vmax, START_SPEED);
+void setProfile(uint32_t vmax, uint32_t accel, bool full) {
+  // The ramp is in the units of one interrupt: a full step moves two
+  // half-steps, so the same angular speed needs half the step rate.
+  uint32_t v0 = min(vmax, START_SPEED);
+  if (full) {
+    vmax = max<uint32_t>(vmax / 2, 1);
+    accel = max<uint32_t>(accel / 2, 1);
+    v0 = max<uint32_t>(v0 / 2, 1);
+  }
+  fullSteps = full;
   int n = 0;
   while (n < MAX_RAMP) {
     const float v = sqrtf((float)v0 * v0 + 2.0f * accel * n);
@@ -150,6 +171,11 @@ void setProfile(uint32_t vmax, uint32_t accel) {
 
 void move(int32_t via, int32_t target) {
   portENTER_CRITICAL(&mux);
+  if (!active && fullSteps) {
+    const bool oneLeg = via == target;
+    via = alignFull(pos, phaseIdx, via, target >= pos ? 1 : -1);
+    target = oneLeg ? via : alignFull(via, phaseIdx + (uint32_t)(via - pos), target, 1);
+  }
   const bool start = !active && (via != pos || target != pos);
   if (start) {
     legTarget = via;
@@ -172,7 +198,7 @@ void stop() {
   portENTER_CRITICAL(&mux);
   if (active) {
     const int32_t remaining = legTarget - pos;
-    const int32_t braking = rampLevel;
+    const int32_t braking = rampLevel * (fullSteps ? 2 : 1);
     if (remaining > braking) {
       legTarget = pos + braking;
     } else if (remaining < -braking) {
