@@ -25,9 +25,9 @@ static void serialTask(void *) {
 
 void setup() {
   esp_log_level_set("*", ESP_LOG_NONE);  // the USB port carries the protocol
+  serial_api::begin();  // first, so USB receive is serviced as early as possible
   settings::begin();
   const bool motorOk = rotator::begin();
-  serial_api::begin();
   if (!motorOk) {
     // Without the step timer nothing useful can be done: report and retry.
     Serial.print("ERR 1035 Step timer failed to start\n");

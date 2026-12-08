@@ -1,4 +1,6 @@
 // USB serial protocol for the ASCOM driver. See docs/serial-protocol.md.
+#include <hal/usb_serial_jtag_ll.h>
+
 #include "interfaces.h"
 #include "rotator.h"
 #include "settings.h"
@@ -130,6 +132,19 @@ void begin() {
   // Never stall for long when nothing on the PC is reading the port.
   Serial.setTxTimeoutMs(50);
   line.reserve(MAX_LINE);
+
+  // If the PC wrote before Serial.begin() (e.g. a driver already connecting
+  // while the board powers up), that packet sits in the 64-byte USB receive
+  // FIFO, and begin() has just cleared its "packet received" interrupt. The
+  // FIFO is then never read and the PC's writes time out until the next reset.
+  // Discard the stale bytes so the endpoint accepts data again.
+  static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
+  uint8_t stale[64];
+  portENTER_CRITICAL(&mux);
+  while (usb_serial_jtag_ll_rxfifo_data_available()) {
+    usb_serial_jtag_ll_read_rxfifo(stale, sizeof(stale));
+  }
+  portEXIT_CRITICAL(&mux);
 }
 
 void service() {
